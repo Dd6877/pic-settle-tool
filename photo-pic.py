@@ -3,9 +3,10 @@ from PIL import Image
 
 def best_color(pix):
     pos=0
-    smin=256*3
+    smin=256*3*3
     for i in range(len(colist)):
         s=abs(pix[0]-colist[i][0])+abs(pix[1]-colist[i][1])+abs(pix[2]-colist[i][2])
+        s*=colist[i][-1]
         if s<smin:
             smin=s
             pos=i
@@ -43,9 +44,15 @@ def color_analyse(pic,mode=1):
                     pic.putpixel((x, y), 0)
     return pic
 
-colist=[(16*12+15, 16*12+4, 16*11+2), (16*12+13, 16*11+14, 16*11+2), (16*13+8, 16*4, 16*12), (16*6+9, 16*9, 16*12+9), (0, 0, 0), (255, 255, 255)]
+colist=["C9B112","A4178A","2D5DA1","3298B0","B88168","000000","FFFFFF"]#input colors here
+powerlist=[3,3,3,3,3,4,1]#powers of each color
 
-name="pic12.png"#input("Enter the file of the picture: ")
+for i in range(len(colist)):
+    power=powerlist[i]
+    colist[i] = tuple(int(colist[i][j:j+2], 16) for j in (0, 2, 4))
+    colist[i] = colist[i] + (power,)
+
+name="pic23.png"#input("Enter the file of the picture: ")
 mode=1#int(input("Enter the mode (1 or 2): "))
 file=Image.open(name)
 print(file)
