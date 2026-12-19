@@ -2,24 +2,12 @@ from PIL import Image
 from func import *
 
 
-'''
+
 name=input("Enter the file of the picture: ")
 file=Image.open(name)
 print(file)
 
 mode=int(input("Enter the mode (1 or 2): "))
-'''
-name="reimu.png"
-mode=1
-file=Image.open(name)
-'''
-pic=file.convert("RGB")
-for x in range(pic.size[0]):
-    for y in range(pic.size[1]):
-        pixel = pic.getpixel((x, y))
-        print(pixel)
-'''
-
 
 if mode == 1:#彩色图片处理
     colist=[]#input colors here
