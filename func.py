@@ -1,47 +1,33 @@
 from PIL import Image, ImageTk
 from tkinter import Tk, Canvas, Frame, Label, Button, Scrollbar, colorchooser
-
-
-def best_color(pix):
+def best_color(pix,colist):
     pos=0
     smin=256*3*3
     for i in range(len(colist)):
         s=abs(pix[0]-colist[i][0])+abs(pix[1]-colist[i][1])+abs(pix[2]-colist[i][2])
-        s*=colist[i][-1]
         if s<smin:
             smin=s
             pos=i
-    return colist[pos][:3]
+    return colist[pos]
 
-def color_analyse(pic,mode=1):
-    if mode==1:
-        pic=pic.convert("RGB")
-        for x in range(pic.size[0]):
-            for y in range(pic.size[1]):
-                pixel = pic.getpixel((x, y))
-                pixel = best_color(pixel)
-                pic.putpixel((x, y), pixel)
-                '''if pixel[0] < 16*10 and pixel[1] < 16*10 and pixel[2] < 16*10:
-                    pic.putpixel((x, y), (16*12+15, 16*12+4, 16*11+2))
-                if 16*10 < pixel[0] < 16*13 and 16*10 < pixel[1] < 16*12 and 16*5 < pixel[2] < 16*12:
-                    pic.putpixel((x, y), (16*12+13, 16*11+14, 16*11+2))
-                elif pixel[0] > 16*7 and (pixel[1] < 150 or pixel[2] < 150):
-                    pic.putpixel((x, y), (16*13+8, 16*4, 16*12))
-                elif pixel[0] < 150 and pixel[1] < 220 and pixel[2] > 16*10:
-                    pic.putpixel((x, y), (16*6+9, 16*9, 16*12+9))
-                elif pixel[0] < 128:
-                    pic.putpixel((x, y), (0, 0, 0))
-                else:
-                    pic.putpixel((x, y), (255, 255, 255))'''
-    elif mode==2:
-        pic=pic.convert("L")
-        for x in range(pic.size[0]):
-            for y in range(pic.size[1]):
-                pixel = pic.getpixel((x, y))
-                if pixel > 128:
-                    pic.putpixel((x, y), 255)
-                else:
-                    pic.putpixel((x, y), 0)
+def RGB_analyse(pic,colist):
+    pic=pic.convert("RGB")
+    for x in range(pic.size[0]):
+        for y in range(pic.size[1]):
+            pixel = pic.getpixel((x, y))
+            pixel = best_color(pixel,colist)
+            pic.putpixel((x, y), pixel)
+    return pic
+
+def BW_analyse(pic):
+    pic=pic.convert("L")
+    for x in range(pic.size[0]):
+        for y in range(pic.size[1]):
+            pixel = pic.getpixel((x, y))
+            if pixel > 128:
+                pic.putpixel((x, y), 255)
+            else:
+                pic.putpixel((x, y), 0)
     return pic
 
 def pic_choose():
@@ -52,7 +38,6 @@ def pic_choose():
     finally:
         root.destroy()
     return selected_color
-
 
 def pixel_picker(image):
     """Show an image and collect exact RGB values from clicked pixels."""
@@ -210,43 +195,55 @@ def pixel_picker(image):
         return picked
     return None
 
-colist=["423D36","F84256","90AECD","F990B9","C05F51","7799C9","F8CBCB","DED7D1","000000","FFFFFF"]#input colors here
-powerlist=[2,2,3,2,2,2,2,2,2,2]#powers of each color
+def color_auto_set(pic,colist):
+    coldic={pi: 1 for pi in colist}
+    pic=pic.convert("RGB")
+    for x in range(pic.size[0]):
+        for y in range(pic.size[1]):
+            pixel = pic.getpixel((x, y))
+            ad=True
+            fitcol=[]
+            for pi in coldic.keys():
+                fit=True
+                for i in range(3):
+                    if abs(pixel[i]-pi[i])>60:
+                        fit=False
+                        break
+                if fit:
+                    ad=False
+                    fitcol=pi
+                    break
+            if ad:
+                coldic[pixel]=1
+            else:
+                colafter=[(fitcol[i]*coldic[fitcol]+pixel[i])//(coldic[fitcol]+1) for i in range(3)]
+                colafter=tuple(int(c) for c in colafter)
+                if colafter==fitcol:
+                    coldic[fitcol]+=1
+                else:
+                    coldic[colafter]=coldic[fitcol]+1
+                    coldic.pop(fitcol)
+    finalist=[]
+    lenth=0
+    for i in coldic.keys():
+        lenth+=coldic[i]
+        if coldic[i]>pic.size[0]*pic.size[1]//len(coldic)//2:
+            finalist.append(i)
+    colist=finalist
+    colist=colist_double_check(colist)
+    return colist
 
-selected_color = pic_choose()
-if selected_color:
-    colist.append(selected_color.lstrip("#").upper())
-    powerlist.append(2)
-                
-name=input("Enter the file of the picture: ")
-file=Image.open(name)
-print(file)
-
-picked_pixels = pixel_picker(file)
-if picked_pixels:
-    print("已选择 {} 种颜色:".format(len(picked_pixels)))
-    for item in picked_pixels:
-        rgb = item["rgb"]
-        print(
-            "  原图像素 ({}, {})  #{:02X}{:02X}{:02X}  RGB{}".format(
-                item["x"], item["y"], *rgb, rgb
-            )
-        )
-        colist.append("{:02X}{:02X}{:02X}".format(*rgb))
-        powerlist.append(2)
-
-for i in range(len(colist)):
-    power=powerlist[i]
-    colist[i] = tuple(int(colist[i][j:j+2], 16) for j in (0, 2, 4))
-    colist[i] = colist[i] + (power,)
-
-if picked_pixels:
-    print("调色板颜色数:", len(colist))
-    print(
-        "调色板:", ", ".join("#{0:02X}{1:02X}{2:02X}".format(*color[:3]) for color in colist)
-    )
-
-mode=int(input("Enter the mode (1 or 2): "))
-final=color_analyse(file, mode)
-final.show()
-final.save("final.png")
+def colist_double_check(colist):
+    finlist=[]
+    for i in range(len(colist)):
+        if i in finlist:
+            continue
+        for j in range(i+1,len(colist)):
+            fit=True
+            for k in range(3):
+                if abs(colist[i][k]-colist[j][k])>60:
+                    fit=False
+                    break
+        if not fit:
+            finlist.append(colist[i])
+    return finlist
