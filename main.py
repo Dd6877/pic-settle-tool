@@ -37,32 +37,23 @@ if mode == 1:#彩色图片处理
                     item["x"], item["y"], *rgb, rgb
                 )
             )
-            colist.append("{:02X}{:02X}{:02X}".format(*rgb))
-
-    selected_color = pic_choose()
-    if selected_color:
-        colist.append(selected_color.lstrip("#").upper())
-
-    if picked_pixels:
-        print("调色板颜色数:", len(colist))
-        print(
-            "调色板:", ", ".join("#{0:02X}{1:02X}{2:02X}".format(*color[:3]) for color in colist)
-        )
+            colist.append(tuple(int(c) for c in rgb))
+    
+    selected_colors = pic_choose()
+    if selected_colors:
+        print(selected_colors)
+        colist.extend(tuple(int(c) for c in color) for color in selected_colors)
 
     if len(colist)>2:
         colcs=input("是否自动选择调色板颜色？(y/n): ")
         if colcs=="y":
-            colist=color_auto_set(file,colist)
-            print("自动选择后的调色板颜色数:", len(colist))
-            print(
-                "自动选择后的调色板:", ", ".join("#{0:02X}{1:02X}{2:02X}".format(*color[:3]) for color in colist)
-            )
+            detail=int(input("请输入自动选色的精细程度：(10-100,数值越小越精细): "))
+            colist=color_auto_set(file,colist,detail)
     else:
         print("调色板颜色数过少，将自动选择调色板颜色。")
-        colist=color_auto_set(file,colist)
+        detail=int(input("请输入自动选色的精细程度：(10-100,数值越小越精细): "))
+        colist=color_auto_set(file,colist,detail)
 
-    print("最终调色板颜色:", colist)
-    print(colist)
     final=RGB_analyse(file,colist)
 
 elif mode == 2:#黑白图片处理

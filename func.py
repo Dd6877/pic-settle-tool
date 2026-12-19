@@ -32,12 +32,70 @@ def BW_analyse(pic):
 
 def pic_choose():
     root = Tk()
-    root.withdraw()
-    try:
-        _, selected_color = colorchooser.askcolor(title="选择调色板颜色", parent=root)
-    finally:
+    root.title("调色板选色器")
+    root.geometry("340x320")
+    root.resizable(False, False)
+
+    Label(root, text="已选颜色", font=("Microsoft YaHei", 11, "bold")).pack(pady=(10, 5))
+    color_list = []
+    list_frame = Frame(root)
+    list_frame.pack(padx=10)
+    scrollbar = Scrollbar(list_frame)
+    scrollbar.pack(side="right", fill="y")
+    color_canvas = Canvas(
+        list_frame,
+        width=290,
+        height=160,
+        yscrollcommand=scrollbar.set,
+        highlightthickness=1,
+        highlightbackground="#cccccc",
+    )
+    color_canvas.pack(side="left")
+    scrollbar.configure(command=color_canvas.yview)
+
+    def refresh_list():
+        color_canvas.delete("all")
+        row_height = 32
+        for index, rgb in enumerate(color_list):
+            y = index * row_height
+            fill = "#{:02X}{:02X}{:02X}".format(*rgb)
+            color_canvas.create_rectangle(
+                8, y + 6, 38, y + 26, fill=fill, outline="#555555"
+            )
+            color_canvas.create_text(
+                48,
+                y + 16,
+                anchor="w",
+                text="{}  RGB{}".format(fill, rgb),
+                font=("Microsoft YaHei", 9),
+            )
+        color_canvas.configure(
+            scrollregion=(0, 0, 290, max(160, len(color_list) * row_height))
+        )
+
+    def add_color():
+        rgb, _ = colorchooser.askcolor(title="选择调色板颜色", parent=root)
+        if rgb is not None:
+            color = tuple(int(channel) for channel in rgb)
+            if color not in color_list:
+                color_list.append(color)
+                refresh_list()
+
+    def finish():
         root.destroy()
-    return selected_color
+
+    def cancel(_event=None):
+        color_list.clear()
+        root.destroy()
+
+    Button(root, text="添加颜色", command=add_color).pack(fill="x", padx=10, pady=(8, 3))
+    Button(root, text="完成", command=finish).pack(fill="x", padx=10, pady=3)
+    Button(root, text="取消", command=cancel).pack(fill="x", padx=10, pady=(3, 10))
+    root.bind("<Escape>", cancel)
+    root.protocol("WM_DELETE_WINDOW", cancel)
+
+    root.mainloop()
+    return tuple(color_list)
 
 def pixel_picker(image):
     """Show an image and collect exact RGB values from clicked pixels."""
@@ -195,7 +253,7 @@ def pixel_picker(image):
         return picked
     return None
 
-def color_auto_set(pic,colist):
+def color_auto_set(pic,colist,detail=50):
     coldic={pi: 1 for pi in colist}
     pic=pic.convert("RGB")
     for x in range(pic.size[0]):
@@ -206,7 +264,7 @@ def color_auto_set(pic,colist):
             for pi in coldic.keys():
                 fit=True
                 for i in range(3):
-                    if abs(pixel[i]-pi[i])>60:
+                    if abs(pixel[i]-pi[i])>detail:
                         fit=False
                         break
                 if fit:
@@ -230,10 +288,10 @@ def color_auto_set(pic,colist):
         if coldic[i]>pic.size[0]*pic.size[1]//len(coldic)//2:
             finalist.append(i)
     colist=finalist
-    colist=colist_double_check(colist)
+    colist=colist_double_check(colist,detail)
     return colist
 
-def colist_double_check(colist):
+def colist_double_check(colist,detail=50):
     finlist=[]
     for i in range(len(colist)):
         if i in finlist:
@@ -241,7 +299,7 @@ def colist_double_check(colist):
         for j in range(i+1,len(colist)):
             fit=True
             for k in range(3):
-                if abs(colist[i][k]-colist[j][k])>60:
+                if abs(colist[i][k]-colist[j][k])>detail:
                     fit=False
                     break
         if not fit:
