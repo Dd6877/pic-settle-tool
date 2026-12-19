@@ -1,9 +1,25 @@
 from PIL import Image
+from tkinter import Tk, filedialog
 from func import *
 
 
 
-name=input("Enter the file of the picture: ")
+root = Tk()
+root.withdraw()
+root.attributes("-topmost", True)
+name = filedialog.askopenfilename(
+    parent=root,
+    title="选择图片",
+    filetypes=[
+        ("图片文件", "*.png *.jpg *.jpeg *.bmp *.gif *.tiff *.webp"),
+        ("所有文件", "*.*"),
+    ],
+)
+root.destroy()
+
+if not name:
+    raise SystemExit
+
 file=Image.open(name)
 print(file)
 
